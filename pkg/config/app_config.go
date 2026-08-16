@@ -845,8 +845,13 @@ func (c *AppConfig) SaveGlobalUserConfig() {
 // AppState stores data between runs of the app like when the last update check
 // was performed and which other repos have been checked out
 type AppState struct {
-	LastUpdateCheck        int64
-	RecentRepos            []string
+	LastUpdateCheck int64
+	RecentRepos     []string
+	// The "GIT_DIR=…"/"GIT_WORK_TREE=…" entries with which git finds those of
+	// the recent repos whose git dir isn't at <path>/.git (dotfile-style
+	// repos), keyed by the repo's entry in RecentRepos. Repos that git can
+	// find from their path alone — nearly all of them — have no entry here.
+	RecentRepoGitLocations map[string][]string `yaml:",omitempty"`
 	StartupPopupVersion    int
 	DidShowHunkStagingHint bool
 	LastVersion            string // this is the last version the user was using, for the purpose of showing release notes

@@ -355,6 +355,8 @@ var tests = []*components.IntegrationTest{
 	misc.DirenvLoadedOnRepoSwitch,
 	misc.DirenvUnloadsOnBlockedEnvrc,
 	misc.InitialOpen,
+	misc.RecentReposCoreWorktreeRepo,
+	misc.RecentReposDotfileRepo,
 	misc.RecentReposOnLaunch,
 	misc.StartInGitDir,
 	patch_building.Apply,

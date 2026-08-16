@@ -81,6 +81,15 @@ func (self *ReposHelper) getCurrentBranch(path string) string {
 		return "", err
 	}
 
+	// a repo whose git dir isn't at <path>/.git carries the git dir in its
+	// recorded location env vars
+	if gitDir, ok := env.GitDirFromEnvVars(self.c.GetAppState().RecentRepoGitLocations[path]); ok {
+		if branch, err := readHeadFile(gitDir); err == nil {
+			return branch
+		}
+		return self.c.Tr.BranchUnknown
+	}
+
 	gitDirPath := filepath.Join(path, ".git")
 
 	if gitDir, err := os.Stat(gitDirPath); err == nil {
@@ -148,7 +157,10 @@ func (self *ReposHelper) CreateRecentReposMenu() error {
 				// if we were in a submodule, we want to forget about that stack of repos
 				// so that hitting escape in the new repo does nothing
 				self.c.State().GetRepoPathStack().Clear()
-				return self.switchTo(path, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+				return self.switchToLocation(types.RepoLocation{
+					Path:               path,
+					GitLocationEnvVars: self.c.GetAppState().RecentRepoGitLocations[path],
+				}, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
 			},
 		}
 	})

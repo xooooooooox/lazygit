@@ -47,6 +47,17 @@ func GetGitLocationEnvVars() []string {
 	return envVars
 }
 
+// GitDirFromEnvVars returns the git dir named among "NAME=value" location
+// entries, if one is there.
+func GitDirFromEnvVars(envVars []string) (string, bool) {
+	for _, envVar := range envVars {
+		if value, ok := strings.CutPrefix(envVar, GitDirEnvVar+"="); ok {
+			return value, true
+		}
+	}
+	return "", false
+}
+
 // SetGitLocationEnvVars sets the location variables from "NAME=value" entries,
 // clearing both first so that only what is given remains. Passing nothing is
 // how you say the repo is to be found from the working directory.

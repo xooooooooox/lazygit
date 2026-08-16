@@ -170,22 +170,34 @@ func isDirectoryAGitRepository(dir string) (bool, error) {
 
 func openRecentRepo(app *App) bool {
 	for _, repoDir := range app.Config.GetAppState().RecentRepos {
-		if isRepo, _ := isDirectoryAGitRepository(repoDir); isRepo {
-			if err := os.Chdir(repoDir); err == nil {
-				// We're still in setup, before the gui exists, so we can't show the approval popup
-				// that DispatchSwitchTo offers for blocked .envrc files; just log and move on.
-				// Also, the logs only go to the debug log, not the Command Log, because that's not
-				// available yet, either.
-				result := direnv.Load(app.OSCommand.Cmd)
-				if result.Message != "" {
-					app.Log.WithField("message", result.Message).Info("direnv")
-				}
-				if result.Err != nil {
-					app.Log.WithError(result.Err).Warn("direnv load failed")
-				}
-				return true
+		// a repo whose git dir isn't at <repoDir>/.git can only be found
+		// through its recorded location env vars
+		locationEnvVars := app.Config.GetAppState().RecentRepoGitLocations[repoDir]
+		if gitDir, ok := env.GitDirFromEnvVars(locationEnvVars); ok {
+			if _, err := os.Stat(gitDir); err != nil {
+				continue
 			}
+		} else if isRepo, _ := isDirectoryAGitRepository(repoDir); !isRepo {
+			continue
 		}
+		if err := os.Chdir(repoDir); err != nil {
+			continue
+		}
+		if len(locationEnvVars) > 0 {
+			env.SetGitLocationEnvVars(locationEnvVars)
+		}
+		// We're still in setup, before the gui exists, so we can't show the approval popup
+		// that DispatchSwitchTo offers for blocked .envrc files; just log and move on.
+		// Also, the logs only go to the debug log, not the Command Log, because that's not
+		// available yet, either.
+		result := direnv.Load(app.OSCommand.Cmd)
+		if result.Message != "" {
+			app.Log.WithField("message", result.Message).Info("direnv")
+		}
+		if result.Err != nil {
+			app.Log.WithError(result.Err).Warn("direnv load failed")
+		}
+		return true
 	}
 
 	return false
